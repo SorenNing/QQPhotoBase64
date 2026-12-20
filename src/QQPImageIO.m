@@ -133,6 +133,10 @@ static const void *QQPPreviewTokenKey=&QQPPreviewTokenKey;
 @property(nonatomic,strong) UIScrollView *zoomView;
 @property(nonatomic,strong) UIImageView *imageView;
 @property(nonatomic,strong) UIButton *closeButton;
+@property(nonatomic,strong) UIButton *saveButton;
+@property(nonatomic,strong) NSData *originalData;
+@property(nonatomic,strong) NSURL *shareURL;
+@property(nonatomic,strong) NSURL *shareDirectory;
 @end
 @implementation QQPImagePreview
 - (void)viewDidLoad {
@@ -153,11 +157,32 @@ static const void *QQPPreviewTokenKey=&QQPPreviewTokenKey;
     close.accessibilityLabel=@"关闭图片预览";
     [close addTarget:self action:@selector(closePreview:) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:close];self.closeButton=close;
+    UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];[save setTitle:@"保存" forState:UIControlStateNormal];
+    [save setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];save.accessibilityLabel=@"保存解密图片";
+    [save addTarget:self action:@selector(shareDecodedImage:) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:save];self.saveButton=save;
 }
+- (void)shareDecodedImage:(id)sender {
+    if(!self.shareURL){
+        NSURL *root=QQPWorkRoot(); NSURL *dir=[root URLByAppendingPathComponent:[@"share-" stringByAppendingString:NSUUID.UUID.UUIDString] isDirectory:YES]; NSError *error=nil;
+        if(![NSFileManager.defaultManager createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:&error]){QQPShowMessage(self,@"保存失败",error.localizedDescription);return;}
+        NSString *ext=@"jpg"; CGImageSourceRef src=CGImageSourceCreateWithData((__bridge CFDataRef)self.originalData,NULL);
+        if(src){NSString *uti=(__bridge NSString *)CGImageSourceGetType(src);if([uti containsString:@"png"])ext=@"png";else if([uti containsString:@"heic"])ext=@"heic";else if([uti containsString:@"gif"])ext=@"gif";else if([uti containsString:@"tiff"])ext=@"tiff";CFRelease(src);}
+        NSURL *url=[dir URLByAppendingPathComponent:[@"decoded-image" stringByAppendingPathExtension:ext]];
+        if(![self.originalData writeToURL:url options:NSDataWritingAtomic error:&error]){[NSFileManager.defaultManager removeItemAtURL:dir error:nil];QQPShowMessage(self,@"保存失败",error.localizedDescription);return;}
+        self.shareDirectory=dir;self.shareURL=url;
+    }
+    UIActivityViewController *activity=[[UIActivityViewController alloc]initWithActivityItems:@[self.shareURL] applicationActivities:nil];
+    if(activity.popoverPresentationController){activity.popoverPresentationController.sourceView=self.saveButton;activity.popoverPresentationController.sourceRect=self.saveButton.bounds;}
+    [self presentViewController:activity animated:YES completion:nil];
+}
+- (void)dealloc {if(self.shareDirectory)[NSFileManager.defaultManager removeItemAtURL:self.shareDirectory error:nil];}
+
 - (UIStatusBarStyle)preferredStatusBarStyle {return UIStatusBarStyleLightContent;}
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     self.closeButton.frame=CGRectMake(self.view.safeAreaInsets.left+12,self.view.safeAreaInsets.top+8,56,44);
+    self.saveButton.frame=CGRectMake(CGRectGetWidth(self.view.bounds)-self.view.safeAreaInsets.right-76,self.view.safeAreaInsets.top+8,64,44);
     if(self.zoomView.zoomScale==1){
         CGSize size=self.image.size;CGSize bounds=self.zoomView.bounds.size;
         if(size.width>0 && size.height>0 && bounds.width>0 && bounds.height>0){
@@ -246,7 +271,7 @@ void QQPPreviewContainer(NSString *path, UIViewController *presenter) {
             if(![current isKindOfClass:NSString.class] || ![current isEqualToString:path] ||
                !host.viewIfLoaded.window || host.presentedViewController)return;
             if(!image){QQPShowMessage(host,@"无法打开",@"图片解码失败，请检查文件是否完整。" );return;}
-            QQPImagePreview *preview=[QQPImagePreview new];preview.image=image;
+            QQPImagePreview *preview=[QQPImagePreview new];preview.image=image;preview.originalData=raw;
             preview.modalPresentationStyle=UIModalPresentationFullScreen;
             [host presentViewController:preview animated:YES completion:nil];
         });

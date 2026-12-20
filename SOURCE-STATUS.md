@@ -1,6 +1,6 @@
-# qqEncryption 1.0.1
+# qqEncryption 1.0.2
 
-显示名称 `qqEncryption`，包标识 `com.ning.qqencryption`，版本 `1.0.1`。仅修改视频预览：解码后的每段视频默认静音自动播放，在画面区域上滑开声、下滑静音；关闭按钮和进度控制栏不参与手势。使用 AVPlayer 实例的 `muted`，不改变系统音量、图片预览、容器格式或发送逻辑。构建与真机交互状态以实际回执为准。
+显示名称 `qqEncryption`，包标识 `com.ning.qqencryption`，版本 `1.0.2`。仅修改视频预览：解码后的每段视频默认静音自动播放，在画面区域上滑开声、下滑静音；关闭按钮和进度控制栏不参与手势。使用 AVPlayer 实例的 `muted`，不改变系统音量、容器格式或发送逻辑。图片与视频预览新增系统分享面板，可用“存储到文件”及系统照片保存动作导出解密原文件。构建与真机交互状态以实际回执为准。
 
 保留 `Conflicts` 与 `Replaces` 取代旧 `com.ning.qqphotobase64`；企鹅头像仍仅以 `Icon: https://ningios.github.io/debs/icons/qqencryption.png` 显示在 Sileo，不放进 deb、QQ 或设置页。用户本轮授权构建并直接交付包，未授权上源；失败不自动重试。
 

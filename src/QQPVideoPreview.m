@@ -15,11 +15,13 @@ static NSString *QQPVideoClock(NSTimeInterval seconds) {
 
 @interface QQPVideoPreviewController : UIViewController <UIGestureRecognizerDelegate>
 @property(nonatomic,strong) NSURL *temporaryDirectory;
+@property(nonatomic,strong) NSURL *decodedFileURL;
 @property(nonatomic,strong) AVPlayer *player;
 @property(nonatomic,strong) AVPlayerItem *item;
 @property(nonatomic,strong) AVPlayerLayer *videoLayer;
 @property(nonatomic,strong) UIButton *closeButton;
 @property(nonatomic,strong) UIButton *playButton;
+@property(nonatomic,strong) UIButton *saveButton;
 @property(nonatomic,strong) UISlider *scrubber;
 @property(nonatomic,strong) UILabel *clockLabel;
 @property(nonatomic,strong) UILabel *errorLabel;
@@ -59,6 +61,12 @@ static NSString *QQPVideoClock(NSTimeInterval seconds) {
     [close addTarget:self action:@selector(closePreview:) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:close];
     self.closeButton = close;
+    UIButton *save=[UIButton buttonWithType:UIButtonTypeSystem];
+    [save setTitle:@"保存" forState:UIControlStateNormal];save.tintColor=UIColor.whiteColor;
+    save.backgroundColor=[UIColor colorWithWhite:0 alpha:0.55];save.layer.cornerRadius=18;
+    save.accessibilityLabel=@"保存解密视频";
+    [save addTarget:self action:@selector(shareDecodedVideo:) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:save];self.saveButton=save;
 
     UIView *bar = [UIView new];
     bar.backgroundColor = [UIColor colorWithWhite:0 alpha:0.65];
@@ -122,6 +130,7 @@ static NSString *QQPVideoClock(NSTimeInterval seconds) {
     CGRect bounds = self.view.bounds;
     UIEdgeInsets safe = self.view.safeAreaInsets;
     self.closeButton.frame = CGRectMake(safe.left + 12, safe.top + 8, 44, 44);
+    self.saveButton.frame = CGRectMake(CGRectGetWidth(bounds)-safe.right-92, safe.top+8, 80, 40);
     self.bottomBar.frame = CGRectMake(0, CGRectGetHeight(bounds) - safe.bottom - 82, CGRectGetWidth(bounds), 82 + safe.bottom);
     CGFloat width = CGRectGetWidth(bounds);
     self.playButton.frame = CGRectMake(safe.left + 12, 4, 48, 48);
@@ -134,6 +143,7 @@ static NSString *QQPVideoClock(NSTimeInterval seconds) {
     if (self.cleanedUp || !self.errorLabel.hidden) return NO;
     CGPoint location = [touch locationInView:self.view];
     return !CGRectContainsPoint(self.closeButton.frame, location) &&
+           !CGRectContainsPoint(self.saveButton.frame, location) &&
            !CGRectContainsPoint(self.bottomBar.frame, location);
 }
 
@@ -301,6 +311,14 @@ static NSString *QQPVideoClock(NSTimeInterval seconds) {
     [self updatePlayButton];
 }
 
+- (void)shareDecodedVideo:(id)sender {
+    NSURL *url=self.decodedFileURL;
+    if(!url.isFileURL || self.cleanedUp)return;
+    UIActivityViewController *activity=[[UIActivityViewController alloc]initWithActivityItems:@[url] applicationActivities:nil];
+    if(activity.popoverPresentationController){activity.popoverPresentationController.sourceView=self.saveButton;activity.popoverPresentationController.sourceRect=self.saveButton.bounds;}
+    [self presentViewController:activity animated:YES completion:nil];
+}
+
 - (void)closePreview:(id)sender {
     self.playWhenReady = NO;
     [self.player pause];
@@ -350,6 +368,7 @@ UIViewController *QQPCreateVideoPreview(NSURL *fileURL, NSURL *temporaryDirector
         [fileAttrs[NSFileSize] unsignedLongLongValue] == 0) return nil;
     QQPVideoPreviewController *preview = [QQPVideoPreviewController new];
     preview.item = [AVPlayerItem playerItemWithURL:file];
+    preview.decodedFileURL=file;
     preview.player = [AVPlayer playerWithPlayerItem:preview.item];
     preview.player.muted = YES;
     preview.temporaryDirectory = directory;
